@@ -224,8 +224,9 @@ pub fn winit_dispatch(
         _ => (),
     });
 
-    // Do what the dock asked for on the previous frame, before the state is borrowed apart.
+    // Do what the dock/top bar asked for on the previous frame, before the state is borrowed apart.
     state.apply_dock_requests();
+    state.apply_top_bar_requests();
 
     let winitdata = &mut state.backend_data;
 
@@ -242,6 +243,7 @@ pub fn winit_dispatch(
     let damage = Rectangle::from_loc_and_size((0, 0), size);
 
     let mut renderelements: Vec<CustomRenderElements<_>> = vec![];
+    let current_workspace = state.workspaces.current;
     let workspace = state.workspaces.current_mut();
     workspace.update_animations();
     let output = workspace.outputs().next().unwrap();
@@ -330,6 +332,29 @@ pub fn winit_dispatch(
     #[cfg(feature = "debug")]
     state.debug.fps.elements();
     winitdata.backend.bind().unwrap();
+    if state.settings.open {
+        if let Ok(element) = state.settings.render(
+            winitdata.backend.renderer(),
+            Rectangle::from_loc_and_size((0, 0), size.to_logical(1)),
+            &mut state.dock,
+        ) {
+            renderelements.push(element.into());
+        }
+        winitdata.backend.bind().unwrap();
+    }
+    if CONFIG.top_bar {
+        let current = current_workspace;
+        let count = CONFIG.workspaces;
+        if let Ok(element) = state.top_bar.render(
+            winitdata.backend.renderer(),
+            Rectangle::from_loc_and_size((0, 0), size.to_logical(1)),
+            current,
+            count,
+        ) {
+            renderelements.push(element.into());
+        }
+        winitdata.backend.bind().unwrap();
+    }
     if CONFIG.dock {
         // Drawn last so the bar and the grid sit above the windows. The context is current from
         // the bind above: egui renders into its own texture here, before the frame.

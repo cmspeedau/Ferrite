@@ -398,6 +398,21 @@ impl DockUi {
         }
     }
 
+    /// Unpin the application with this id, if it is pinned.
+    pub(crate) fn unpin_id(&mut self, id: &str) {
+        if let Some(index) = self.pin_index(id) {
+            self.unpin(index);
+        }
+    }
+
+    /// Stop showing an application, e.g. because its AppImage was deleted from the user folder.
+    pub(crate) fn remove_app(&mut self, id: &str) {
+        self.unpin_id(id);
+        if let Some(apps) = self.apps.as_mut().and_then(|r| r.as_mut().ok()) {
+            apps.retain(|app| app.id.as_str() != id);
+        }
+    }
+
     pub(crate) fn move_pin(&mut self, from: usize, to: usize) {
         if from >= self.pins.len() {
             return;
@@ -734,6 +749,7 @@ mod tests {
             exec: format!("/usr/bin/{id}"),
             icon: None,
             wm_class: None,
+            path: None,
         }
     }
 

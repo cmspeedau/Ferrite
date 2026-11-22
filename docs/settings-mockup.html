@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficsit Settings</title>
+  <style>
+    :root {
+      --bg: #08090b;
+      --panel: #111318;
+      --panel-2: #181b21;
+      --panel-3: #22262d;
+      --orange: #ff6b00;
+      --orange-dark: #cc5500;
+      --orange-glow: rgba(255, 107, 0, 0.4);
+      --blue: #00d4ff;
+      --green: #7ee787;
+      --red: #ff5f56;
+      --yellow: #ffcc00;
+      --text: #eceff3;
+      --muted: #7a818c;
+      --border: #2a2f38;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #08090b;
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+      background-size: 56px 56px;
+    }
+    .window {
+      width: 760px; height: 520px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: var(--panel-2);
+      border-right: 1px solid var(--border);
+      padding: 20px 12px;
+    }
+    .sidebar h3 { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 8px 10px; }
+    .side-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .side-item:hover { background: var(--panel-3); }
+    .side-item.active { background: rgba(255,107,0,0.12); color: var(--orange); }
+    .side-item .icon { width: 22px; text-align: center; }
+    .content { padding: 24px 28px; overflow-y: auto; }
+    .content h2 { font-size: 18px; margin-bottom: 4px; }
+    .content .desc { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+    .section { margin-bottom: 24px; }
+    .section h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--orange); margin-bottom: 12px; }
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .row .label { font-size: 13px; }
+    .row .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .toggle {
+      width: 40px; height: 22px;
+      background: var(--panel-3);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle.on { background: var(--orange); border-color: var(--orange); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 16px; height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      transition: left 0.15s;
+    }
+    .toggle.on::after { left: 20px; }
+    .select, .input {
+      background: var(--panel-3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 12px;
+      min-width: 140px;
+    }
+    .btn {
+      background: var(--orange);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.secondary { background: var(--panel-3); color: var(--text); border: 1px solid var(--border); }
+    .footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .net-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .net-card .name { font-size: 13px; font-weight: 600; }
+    .net-card .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .net-card .status { float: right; color: var(--green); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <div class="sidebar">
+      <h3>Settings</h3>
+      <div class="side-item active"><span class="icon">⚙️</span> General</div>
+      <div class="side-item"><span class="icon">🖥️</span> Display</div>
+      <div class="side-item"><span class="icon">🧩</span> Dock</div>
+      <div class="side-item"><span class="icon">📊</span> Top Bar</div>
+      <div class="side-item"><span class="icon">🎨</span> Appearance</div>
+      <div class="side-item"><span class="icon">🗂️</span> Workspaces</div>
+      <div class="side-item"><span class="icon">🌐</span> Network</div>
+      <div class="side-item"><span class="icon">🔊</span> Sound</div>
+      <div class="side-item"><span class="icon">🔋</span> Power</div>
+      <div class="side-item"><span class="icon">🔒</span> Privacy</div>
+    </div>
+    <div class="content">
+      <h2>General</h2>
+      <div class="desc">Ferrite compositor and session settings</div>
+
+      <div class="section">
+        <h4>Compositor</h4>
+        <div class="row">
+          <div><div class="label">Blur effects</div><div class="sub">Background blur for windows and panels</div></div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="row">
+          <div><div class="label">Animations</div><div class="sub">Window open/close transitions</div></div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="row">
+          <div><div class="label">Gaps</div><div class="sub">Space between tiled windows</div></div>
+          <select class="select"><option>5 px</option><option>8 px</option><option>12 px</option></select>
+        </div>
+        <div class="row">
+          <div><div class="label">Border thickness</div><div class="sub">Window border width</div></div>
+          <select class="select"><option>4 px</option><option>8 px</option><option>12 px</option></select>
+        </div>
+      </div>
+
+      <div class="section">
+        <h4>Dock</h4>
+        <div class="row">
+          <div><div class="label">Enable dock</div><div class="sub">Show the bottom application dock</div></div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="row">
+          <div><div class="label">Dock height</div><div class="sub">Icon size of the dock</div></div>
+          <select class="select"><option>64 px</option><option>72 px</option><option>80 px</option></select>
+        </div>
+      </div>
+
+      <div class="section">
+        <h4>Top Bar</h4>
+        <div class="row">
+          <div><div class="label">Enable top bar</div><div class="sub">Show the status bar at the top</div></div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="row">
+          <div><div class="label">Top bar height</div><div class="sub">Height of the top bar</div></div>
+          <select class="select"><option>28 px</option><option>32 px</option><option>36 px</option></select>
+        </div>
+      </div>
+
+      <div class="section">
+        <h4>Network</h4>
+        <div class="net-card">
+          <span class="status">Connected</span>
+          <div class="name">HomeWiFi</div>
+          <div class="meta">Wi-Fi · 192.168.1.42 · Signal 87%</div>
+        </div>
+        <div class="net-card">
+          <span class="status" style="color:var(--muted)">Disconnected</span>
+          <div class="name">Ethernet (eth0)</div>
+          <div class="meta">Wired · No cable</div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:10px;">
+          <button class="btn">Scan networks</button>
+          <button class="btn secondary">Open NetworkManager</button>
+        </div>
+      </div>
+
+      <div class="footer">
+        <button class="btn secondary">Reset to defaults</button>
+        <button class="btn">Apply</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.querySelectorAll('.side-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.side-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+      });
+    });
+    document.querySelectorAll('.toggle').forEach(t => {
+      t.addEventListener('click', () => t.classList.toggle('on'));
+    });
+  </script>
+</body>
+</html>

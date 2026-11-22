@@ -28,6 +28,9 @@ pub struct AppEntry {
     pub icon: Option<String>,
     /// `StartupWMClass`, used to tell when the application is already running.
     pub wm_class: Option<String>,
+    /// Filesystem path this entry points at, when it has one: the `.desktop` file or the
+    /// AppImage itself.
+    pub path: Option<PathBuf>,
 }
 
 impl AppEntry {
@@ -100,10 +103,79 @@ pub fn applications() -> Result<Vec<AppEntry>, String> {
         }
     }
 
+    // AppImages the user installed live in their app image folder; they join the same menu as
+    // the desktop entries, so an added AppImage shows up exactly like an installed one.
+    for app in app_images()? {
+        by_id.insert(app.id.clone(), app);
+    }
+
     let mut apps: Vec<AppEntry> = by_id.into_values().collect();
     apps.sort_by_cached_key(|app| app.name.to_lowercase());
     debug!("Found {} applications", apps.len());
     Ok(apps)
+}
+
+/// The folder user-installed AppImages live in. Created on first use, so a fresh install simply
+/// has an empty folder rather than none.
+pub fn app_images_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(|home| PathBuf::from(home).join("appimages"))
+        .unwrap_or_else(|| PathBuf::from("appimages"))
+}
+
+/// Every AppImage in the user app image folder, sorted by name.
+///
+/// `Err` carries a human readable reason, which the settings panel shows instead of an empty list
+/// when the folder cannot be created or read.
+pub fn app_images() -> Result<Vec<AppEntry>, String> {
+    let dir = app_images_dir();
+    if let Err(err) = std::fs::create_dir_all(&dir) {
+        return Err(format!(
+            "could not create app image directory {}: {err}",
+            dir.display()
+        ));
+    }
+    Ok(app_images_in(&dir))
+}
+
+fn app_images_in(dir: &Path) -> Vec<AppEntry> {
+    let Ok(read_dir) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut apps = Vec::new();
+    for entry in read_dir.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
+            continue;
+        };
+        if !ext.eq_ignore_ascii_case("appimage") {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        // Launch in place: the AppImage path is the exec line, no extraction involved.
+        // Icons sit beside the AppImage (`<stem>.png` / `<stem>.svg`) when a package ships one.
+        let icon = ["png", "svg"]
+            .into_iter()
+            .find_map(|ext| {
+                let candidate = dir.join(format!("{stem}.{ext}"));
+                candidate.is_file().then(|| candidate.to_string_lossy().to_string())
+            });
+        apps.push(AppEntry {
+            id: stem.to_string(),
+            name: stem.to_string(),
+            exec: path.to_string_lossy().to_string(),
+            icon,
+            wm_class: None,
+            path: Some(path),
+        });
+    }
+    apps.sort_by_cached_key(|app| app.name.to_lowercase());
+    apps
 }
 
 fn application_dirs() -> Vec<PathBuf> {
@@ -197,6 +269,7 @@ fn parse_desktop(path: &Path) -> Option<AppEntry> {
             .get("StartupWMClass")
             .cloned()
             .filter(|class| !class.is_empty()),
+        path: Some(path.to_path_buf()),
     })
 }
 
@@ -409,5 +482,68 @@ pub fn load_icon(file: &IconFile, px: usize) -> Result<RetainedImage, String> {
 fn file_path(file: &IconFile) -> &Path {
     match file {
         IconFile::Png(path) | IconFile::Svg(path) => path,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_dir() -> PathBuf {
+        let p = std::env::temp_dir().join(format!(
+            "ferrite-appimages-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = std::fs::create_dir_all(&p);
+        p
+    }
+
+    #[test]
+    fn scans_only_app_images_in_the_user_folder() {
+        let dir = test_dir();
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("zebra.AppImage"), "fake").unwrap();
+        std::fs::write(dir.join("alpha.AppImage"), "fake").unwrap();
+        std::fs::write(dir.join("notes.txt"), "fake").unwrap();
+
+        let apps = app_images_in(&dir);
+        assert_eq!(apps.len(), 2);
+        assert_eq!(apps[0].id, "alpha");
+        assert_eq!(apps[0].name, "alpha");
+        assert!(apps[0].exec.contains("alpha.AppImage"));
+        assert!(apps[0].path.as_ref().unwrap().ends_with("alpha.AppImage"));
+        assert_eq!(apps[1].id, "zebra");
+    }
+
+    #[test]
+    fn app_images_resolve_a_neighbouring_icon() {
+        let dir = test_dir();
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("alpha.AppImage"), "fake").unwrap();
+        std::fs::write(dir.join("alpha.png"), "fake").unwrap();
+
+        let apps = app_images_in(&dir);
+        assert_eq!(apps.len(), 1);
+        let icon = apps[0].icon.as_deref().unwrap();
+        assert!(icon.contains("alpha.png"));
+    }
+
+    #[test]
+    fn app_images_are_sorted_by_name() {
+        let dir = test_dir();
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("zulu.AppImage"), "fake").unwrap();
+        std::fs::write(dir.join("alpha.AppImage"), "fake").unwrap();
+
+        let apps = app_images_in(&dir);
+        let names: Vec<&str> = apps.iter().map(|app| app.name.as_str()).collect();
+        assert_eq!(names, vec!["alpha", "zulu"]);
     }
 }

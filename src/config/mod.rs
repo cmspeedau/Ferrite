@@ -57,6 +57,12 @@ pub struct Config {
 
     #[serde(default = "default_dock_apps")]
     pub dock_apps: Vec<String>,
+
+    #[serde(default = "default_top_bar")]
+    pub top_bar: bool,
+
+    #[serde(default = "default_top_bar_height")]
+    pub top_bar_height: i32,
 }
 
 #[derive(Debug, Deserialize, Clone, Serialize)]
@@ -114,6 +120,14 @@ pub fn generate_config() -> PathBuf {
     keybinding_map.insert(
         KeyPattern {
             modifiers: KeyModifiersDef(vec![KeyModifier::Super]).into(),
+            key: keysyms::KEY_s.into(),
+        },
+        Action::Settings,
+    );
+
+    keybinding_map.insert(
+        KeyPattern {
+            modifiers: KeyModifiersDef(vec![KeyModifier::Super]).into(),
             key: keysyms::KEY_w.into(),
         },
         Action::Close,
@@ -160,6 +174,8 @@ pub fn generate_config() -> PathBuf {
         dock: default_dock(),
         dock_height: default_dock_height(),
         dock_apps: default_dock_apps(),
+        top_bar: default_top_bar(),
+        top_bar_height: default_top_bar_height(),
     };
     let pretty = PrettyConfig::new().compact_arrays(true).depth_limit(2);
     let ron = ron::ser::to_string_pretty(&default_config, pretty).unwrap();
@@ -251,6 +267,14 @@ fn default_dock_apps() -> Vec<String> {
     vec!["kitty".to_string(), "firefox".to_string()]
 }
 
+fn default_top_bar() -> bool {
+    true
+}
+
+fn default_top_bar_height() -> i32 {
+    32
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub enum KeyModifier {
     Ctrl,
@@ -293,6 +317,8 @@ pub enum Action {
     ToggleWindowFloating,
     /// Open the dock's application grid.
     Launcher,
+    /// Toggle the settings panel.
+    Settings,
     VTSwitch(i32),
     Spawn(String),
 }

@@ -661,8 +661,9 @@ impl FerriteState<UdevData> {
         crtc: crtc::Handle,
         screencopy: Option<Screencopy>,
     ) -> Result<bool, SwapBuffersError> {
-        // Do what the dock asked for on the previous frame, before anything is borrowed.
+        // Do what the dock/top bar asked for on the previous frame, before anything is borrowed.
         self.apply_dock_requests();
+        self.apply_top_bar_requests();
         #[cfg(feature = "debug")]
         self.debug.fps.start();
         let device = self.backend_data.devices.get_mut(&node).unwrap();
@@ -774,6 +775,35 @@ impl FerriteState<UdevData> {
                     })
                 }),
         );
+        if CONFIG.top_bar {
+            let running = self.workspaces.current().app_ids();
+            let _ = running;
+            let current = self.workspaces.current;
+            let count = CONFIG.workspaces;
+            if let Ok(element) = self.top_bar.render(
+                renderer.glow_renderer_mut(),
+                Rectangle::from_loc_and_size(
+                    (0, 0),
+                    output.current_mode().unwrap().size.to_logical(1),
+                ),
+                current,
+                count,
+            ) {
+                renderelements.push(element.into());
+            }
+        }
+        if self.settings.open {
+            if let Ok(element) = self.settings.render(
+                renderer.glow_renderer_mut(),
+                Rectangle::from_loc_and_size(
+                    (0, 0),
+                    output.current_mode().unwrap().size.to_logical(1),
+                ),
+                &mut self.dock,
+            ) {
+                renderelements.push(element.into());
+            }
+        }
         if CONFIG.dock {
             // Drawn above the windows and layers: the bar, the grid and the dragged icon all
             // belong to the compositor, not to a client.

@@ -15,6 +15,8 @@ mod config;
 #[cfg(feature = "debug")]
 mod debug;
 mod dock;
+mod settings;
+mod topbar;
 mod handlers;
 mod protocols;
 mod state;
