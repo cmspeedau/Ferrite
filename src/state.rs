@@ -27,6 +27,8 @@ use smithay::{
 use tracing::warn;
 
 use crate::dock::{DockRequest, DockUi};
+use crate::settings::SettingsPanelUi;
+use crate::topbar::{TopBarRequest, TopBarUi};
 use crate::utils::{
     focus::FocusTarget,
     process,
@@ -74,6 +76,10 @@ pub struct FerriteState<BackendData: Backend + 'static> {
     pub pointer_location: Point<f64, Logical>,
     /// The dock and its application grid.
     pub dock: DockUi,
+    /// The top bar.
+    pub top_bar: TopBarUi,
+    /// The settings panel.
+    pub settings: SettingsPanelUi,
 
     #[cfg(feature = "debug")]
     pub debug: FerriteDebug,
@@ -180,6 +186,8 @@ impl<BackendData: Backend + 'static> FerriteState<BackendData> {
             workspaces,
             pointer_location: Point::from((0.0, 0.0)),
             dock: DockUi::new(),
+            top_bar: TopBarUi::new(),
+            settings: SettingsPanelUi::new(),
             #[cfg(feature = "debug")]
             debug: FerriteDebug {
                 egui: smithay_egui::EguiState::new(Rectangle::from_loc_and_size(
@@ -254,6 +262,14 @@ impl<BackendData: Backend + 'static> FerriteState<BackendData> {
                     process::spawn(&app.exec);
                 }
             }
+        }
+    }
+
+    /// Apply what the top bar asked for during the last frame.
+    pub fn apply_top_bar_requests(&mut self) {
+        for TopBarRequest::Workspace(id) in self.top_bar.take_requests() {
+            self.workspaces.activate(id);
+            self.set_input_focus_auto();
         }
     }
 }

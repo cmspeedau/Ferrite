@@ -56,6 +56,14 @@ impl FerriteState<UdevData> {
                             );
                             return FilterResult::Intercept(None);
                         }
+                        if state.settings.open {
+                            state.settings.handle_keyboard(
+                                &handle,
+                                event.state() == KeyState::Pressed,
+                                *modifiers,
+                            );
+                            return FilterResult::Intercept(None);
+                        }
                         #[cfg(feature = "debug")]
                         if state.debug.egui.wants_keyboard() {
                             state.debug.egui.handle_keyboard(
@@ -136,6 +144,14 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                             );
                             return FilterResult::Intercept(None);
                         }
+                        if state.settings.open {
+                            state.settings.handle_keyboard(
+                                &handle,
+                                event.state() == KeyState::Pressed,
+                                *modifiers,
+                            );
+                            return FilterResult::Intercept(None);
+                        }
                         #[cfg(feature = "debug")]
                         if state.debug.egui.wants_keyboard() {
                             state.debug.egui.handle_keyboard(
@@ -197,6 +213,13 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 // the position to know when a tile is hovered.
                 self.dock
                     .handle_pointer_motion(self.pointer_location.to_i32_round());
+                // The top bar tracks the pointer for hover states on its controls.
+                self.top_bar
+                    .handle_pointer_motion(self.pointer_location.to_i32_round());
+                if self.settings.open {
+                    self.settings
+                        .handle_pointer_motion(self.pointer_location.to_i32_round());
+                }
                 #[cfg(feature = "debug")]
                 self.debug
                     .egui
@@ -232,6 +255,13 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 // the position to know when a tile is hovered.
                 self.dock
                     .handle_pointer_motion(self.pointer_location.to_i32_round());
+                // The top bar tracks the pointer for hover states on its controls.
+                self.top_bar
+                    .handle_pointer_motion(self.pointer_location.to_i32_round());
+                if self.settings.open {
+                    self.settings
+                        .handle_pointer_motion(self.pointer_location.to_i32_round());
+                }
                 #[cfg(feature = "debug")]
                 self.debug
                     .egui
@@ -256,6 +286,26 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                     }
                     return;
                 }
+                // A top bar control owns the click; it never reaches a client.
+                if CONFIG.top_bar
+                    && self
+                        .top_bar
+                        .contains_logical(self.pointer_location.x as i32, self.pointer_location.y as i32)
+                {
+                    if let Some(button) = event.button() {
+                        self.top_bar
+                            .handle_pointer_button(button, event.state() == ButtonState::Pressed);
+                    }
+                    return;
+                }
+                // The settings panel, when open, owns all pointer input.
+                if self.settings.open {
+                    if let Some(button) = event.button() {
+                        self.settings
+                            .handle_pointer_button(button, event.state() == ButtonState::Pressed);
+                    }
+                    return;
+                }
                 // A dock tile, the grid or a drag owns the click; it never reaches a client.
                 if self.dock.wants_pointer() {
                     if let Some(button) = event.button() {
@@ -275,6 +325,37 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 );
             }
             InputEvent::PointerAxis { event, .. } => {
+                if self.settings.open {
+                    self.settings.handle_pointer_axis(
+                        event
+                            .amount_v120(Axis::Horizontal)
+                            .or_else(|| event.amount(Axis::Horizontal).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                        event
+                            .amount_v120(Axis::Vertical)
+                            .or_else(|| event.amount(Axis::Vertical).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                    );
+                    return;
+                }
+                if CONFIG.top_bar
+                    && self.top_bar.contains_logical(
+                        self.pointer_location.x as i32,
+                        self.pointer_location.y as i32,
+                    )
+                {
+                    self.top_bar.handle_pointer_axis(
+                        event
+                            .amount_v120(Axis::Horizontal)
+                            .or_else(|| event.amount(Axis::Horizontal).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                        event
+                            .amount_v120(Axis::Vertical)
+                            .or_else(|| event.amount(Axis::Vertical).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                    );
+                    return;
+                }
                 if self.dock.wants_pointer() {
                     self.dock.handle_pointer_axis(
                         event
@@ -406,6 +487,9 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 if CONFIG.dock {
                     self.dock.toggle_grid();
                 }
+            }
+            Action::Settings => {
+                self.settings.open = !self.settings.open;
             }
             Action::ToggleWindowFloating => {
                 let window = self
