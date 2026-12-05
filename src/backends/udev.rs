@@ -130,6 +130,7 @@ pub struct Device {
     pub drm: DrmDevice,
     pub drm_scanner: DrmScanner,
     pub render_node: DrmNode,
+    #[allow(dead_code)]
     pub registration_token: RegistrationToken,
 }
 

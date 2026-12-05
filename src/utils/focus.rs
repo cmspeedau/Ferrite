@@ -15,6 +15,7 @@ use tracing::debug;
 
 use crate::state::{Backend, FerriteState};
 
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum FocusTarget {
     Window(Window),

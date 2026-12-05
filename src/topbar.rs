@@ -4,9 +4,7 @@
 //! small: brand, workspace switcher, and a live clock. What the user asks for is reported back as
 //! a [`TopBarRequest`]; switching workspaces stays in [`crate::state`].
 
-use egui::{
-    vec2, Align, Area, Color32, Context, Frame, Id, Layout, Pos2, Rect,
-};
+use egui::{vec2, Align, Area, Color32, Context, Frame, Id, Layout, Pos2, Rect};
 use smithay::{
     backend::renderer::{
         element::texture::TextureRenderElement,
@@ -73,13 +71,7 @@ impl TopBarUi {
         self.current_workspace = current_workspace;
         self.workspace_count = workspace_count;
         let egui = self.egui.clone();
-        egui.render(
-            |ctx| self.draw_frame(ctx),
-            renderer,
-            area,
-            1.0,
-            1.0,
-        )
+        egui.render(|ctx| self.draw_frame(ctx), renderer, area, 1.0, 1.0)
     }
 
     pub fn draw_frame(&mut self, ctx: &Context) {
@@ -138,17 +130,26 @@ impl TopBarUi {
                                         .size(12.0),
                                 );
                                 ui.add_space(8.0);
-                                if ui.button(egui::RichText::new("⏻").size(12.0).color(TEXT)).clicked() {
+                                if ui
+                                    .button(egui::RichText::new("⏻").size(12.0).color(TEXT))
+                                    .clicked()
+                                {
                                     process::spawn("gnome-control-center power");
                                 }
                                 ui.add_space(4.0);
                                 ui.label(egui::RichText::new("🔋 78%").size(11.0).color(TEXT_DIM));
                                 ui.add_space(4.0);
-                                if ui.button(egui::RichText::new("🔊").size(12.0).color(TEXT)).clicked() {
+                                if ui
+                                    .button(egui::RichText::new("🔊").size(12.0).color(TEXT))
+                                    .clicked()
+                                {
                                     process::spawn("pavucontrol");
                                 }
                                 ui.add_space(4.0);
-                                if ui.button(egui::RichText::new("📶").size(12.0).color(TEXT)).clicked() {
+                                if ui
+                                    .button(egui::RichText::new("📶").size(12.0).color(TEXT))
+                                    .clicked()
+                                {
                                     process::spawn("nm-connection-editor");
                                 }
                                 ui.add_space(12.0);
@@ -188,11 +189,13 @@ impl TopBarUi {
     }
 
     pub fn contains_logical(&self, x: i32, y: i32) -> bool {
-        self.last_rect
-            .contains(egui::Pos2::new(x as f32, y as f32))
+        self.last_rect.contains(egui::Pos2::new(x as f32, y as f32))
     }
 
-    pub fn handle_pointer_motion(&mut self, position: smithay::utils::Point<i32, smithay::utils::Logical>) {
+    pub fn handle_pointer_motion(
+        &mut self,
+        position: smithay::utils::Point<i32, smithay::utils::Logical>,
+    ) {
         self.egui.handle_pointer_motion(position);
     }
 
@@ -235,4 +238,3 @@ pub fn reserved_height() -> i32 {
         0
     }
 }
-
