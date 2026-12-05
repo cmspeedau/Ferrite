@@ -159,12 +159,12 @@ fn app_images_in(dir: &Path) -> Vec<AppEntry> {
         };
         // Launch in place: the AppImage path is the exec line, no extraction involved.
         // Icons sit beside the AppImage (`<stem>.png` / `<stem>.svg`) when a package ships one.
-        let icon = ["png", "svg"]
-            .into_iter()
-            .find_map(|ext| {
-                let candidate = dir.join(format!("{stem}.{ext}"));
-                candidate.is_file().then(|| candidate.to_string_lossy().to_string())
-            });
+        let icon = ["png", "svg"].into_iter().find_map(|ext| {
+            let candidate = dir.join(format!("{stem}.{ext}"));
+            candidate
+                .is_file()
+                .then(|| candidate.to_string_lossy().to_string())
+        });
         apps.push(AppEntry {
             id: stem.to_string(),
             name: stem.to_string(),

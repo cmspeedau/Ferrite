@@ -727,7 +727,7 @@ pub fn reserved_height() -> i32 {
 mod tests {
     use super::*;
     use crate::apps::AppEntry;
-    use egui::{Area, Id, Order, Pos2, Sense};
+    use egui::Pos2;
 
     fn test_dir() -> std::path::PathBuf {
         let p = std::env::temp_dir().join(format!(
@@ -756,7 +756,7 @@ mod tests {
     fn make_dock(apps: Vec<AppEntry>, pins: Vec<&str>) -> DockUi {
         let dir = test_dir();
         let path = dir.join("dock.ron");
-        let mut dock = DockUi {
+        DockUi {
             egui: EguiState::new(Rectangle::from_loc_and_size((0, 0), (1, 1))),
             pins: pins.into_iter().map(|s| s.to_string()).collect(),
             transient: Vec::new(),
@@ -775,26 +775,19 @@ mod tests {
             focus_search: false,
             icon_files: std::collections::HashMap::new(),
             icons: std::collections::HashMap::new(),
-        };
-        dock
+        }
     }
 
     fn run_frame(dock: &mut DockUi, running: &[String], events: Vec<egui::Event>) {
         let ctx = dock.egui.context().clone();
-        let mut input = egui::RawInput::default();
-        input.screen_rect = Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 800.0)));
-        input.events = events;
-        ctx.run(input, |ctx| dock.draw_frame(ctx, running));
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 800.0))),
+            events,
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| dock.draw_frame(ctx, running));
     }
 
-    fn primary_press(pos: egui::Pos2) -> egui::Event {
-        egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed: true,
-            modifiers: egui::Modifiers::default(),
-        }
-    }
     fn primary_release(pos: egui::Pos2) -> egui::Event {
         egui::Event::PointerButton {
             pos,
@@ -1039,16 +1032,28 @@ mod tests {
         let mut dock = make_dock(vec![test_app("firefox.desktop", "Firefox")], vec![]);
         assert_eq!(dock.tile_count(), 0);
         run_frame(&mut dock, &["firefox".to_string()], vec![]);
-        assert_eq!(dock.tile_count(), 1, "a running unpinned app should get a tile");
+        assert_eq!(
+            dock.tile_count(),
+            1,
+            "a running unpinned app should get a tile"
+        );
         assert!(!dock.tile_pinned(0), "the running tile must not be pinned");
-        assert!(crate::dock::is_running(dock.tile_id(0).as_ref().and_then(|id| dock.entry(id)).unwrap(), &["firefox".to_string()]));
+        assert!(crate::dock::is_running(
+            dock.tile_id(0)
+                .as_ref()
+                .and_then(|id| dock.entry(id))
+                .unwrap(),
+            &["firefox".to_string()]
+        ));
     }
 
     #[test]
     fn running_pinned_app_does_not_duplicate() {
-        let mut dock = make_dock(vec![test_app("firefox.desktop", "Firefox")], vec!["firefox.desktop"]);
+        let mut dock = make_dock(
+            vec![test_app("firefox.desktop", "Firefox")],
+            vec!["firefox.desktop"],
+        );
         run_frame(&mut dock, &["firefox".to_string()], vec![]);
         assert_eq!(dock.tile_count(), 1, "pinned + running must not duplicate");
     }
-
 }
