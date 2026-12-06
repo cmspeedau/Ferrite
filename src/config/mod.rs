@@ -204,13 +204,13 @@ pub fn load_config() -> Config {
         }
     }
     info!("No config file found in default locations, prompting generation");
-    return ron::de::from_reader(
+    ron::de::from_reader(
         OpenOptions::new()
             .read(true)
             .open(generate_config())
             .unwrap(),
     )
-    .unwrap();
+    .unwrap()
 }
 
 fn default_gaps() -> (i32, i32) {

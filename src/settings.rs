@@ -91,10 +91,7 @@ impl SettingsPanelUi {
                                 "App Images",
                             ];
                             for (i, name) in tabs.iter().enumerate() {
-                                if ui
-                                    .selectable_label(self.tab == i, *name)
-                                    .clicked()
-                                {
+                                if ui.selectable_label(self.tab == i, *name).clicked() {
                                     self.tab = i;
                                 }
                             }
@@ -154,13 +151,24 @@ impl SettingsPanelUi {
         ui.heading("Appearance");
         ui.label(RichText::new("Theme").color(TEXT_DIM));
         ui.horizontal(|ui| {
-            if ui.selectable_label(true, "Satisfactory").clicked() {}
-            if ui.selectable_label(false, "Cyberpunk").clicked() {}
+            ui.selectable_label(true, "Satisfactory").clicked();
+            ui.selectable_label(false, "Cyberpunk").clicked();
         });
         row_value(ui, "Blur radius", &format!("{}", CONFIG.blur_radius));
-        row_value(ui, "Animation duration", &format!("{} ms", CONFIG.animation_duration_ms));
-        row_value(ui, "Border thickness", &CONFIG.borders.thickness.to_string());
-        ui.label(RichText::new("Theme files (GTK/Qt) can be exported for use by other desktops.").color(TEXT_DIM));
+        row_value(
+            ui,
+            "Animation duration",
+            &format!("{} ms", CONFIG.animation_duration_ms),
+        );
+        row_value(
+            ui,
+            "Border thickness",
+            &CONFIG.borders.thickness.to_string(),
+        );
+        ui.label(
+            RichText::new("Theme files (GTK/Qt) can be exported for use by other desktops.")
+                .color(TEXT_DIM),
+        );
     }
 
     fn workspaces_tab(&self, ui: &mut Ui) {
@@ -192,7 +200,10 @@ impl SettingsPanelUi {
         if ui.button("Open mixer").clicked() {
             process::spawn("pavucontrol");
         }
-        ui.label(RichText::new("Per-application volumes are managed in the quick panel.").color(TEXT_DIM));
+        ui.label(
+            RichText::new("Per-application volumes are managed in the quick panel.")
+                .color(TEXT_DIM),
+        );
     }
 
     fn power_tab(&self, ui: &mut Ui) {
@@ -238,7 +249,10 @@ impl SettingsPanelUi {
         self.app_images.retain(|a| a.id != app.id);
     }
 
-    pub fn handle_pointer_motion(&mut self, position: smithay::utils::Point<i32, smithay::utils::Logical>) {
+    pub fn handle_pointer_motion(
+        &mut self,
+        position: smithay::utils::Point<i32, smithay::utils::Logical>,
+    ) {
         self.egui.handle_pointer_motion(position);
     }
 

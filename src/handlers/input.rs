@@ -288,9 +288,10 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 }
                 // A top bar control owns the click; it never reaches a client.
                 if CONFIG.top_bar
-                    && self
-                        .top_bar
-                        .contains_logical(self.pointer_location.x as i32, self.pointer_location.y as i32)
+                    && self.top_bar.contains_logical(
+                        self.pointer_location.x as i32,
+                        self.pointer_location.y as i32,
+                    )
                 {
                     if let Some(button) = event.button() {
                         self.top_bar

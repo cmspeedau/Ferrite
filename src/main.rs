@@ -15,11 +15,11 @@ mod config;
 #[cfg(feature = "debug")]
 mod debug;
 mod dock;
-mod settings;
-mod topbar;
 mod handlers;
 mod protocols;
+mod settings;
 mod state;
+mod topbar;
 mod utils;
 #[cfg(feature = "xwayland")]
 mod xwayland;

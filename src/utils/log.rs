@@ -26,8 +26,8 @@ const DEFAULT_LOG_LEVEL: LevelFilter = LevelFilter::INFO;
 ///
 /// # Parameters
 ///
-/// * `log_level`: The primary log level setting. Intended to be the value of the `--log=LOG_LEVEL`
-/// flag.
+/// * `log_level`: The primary log level setting. Intended to be the value of the
+///   `--log=LOG_LEVEL` flag.
 pub fn init_logs<S: AsRef<str>>(log_level: Option<S>) {
     let home_dir = std::env::var("HOME").expect("$HOME is not set");
     let log_dir = PathBuf::from(home_dir).join(".local/share/Ferrite/");
