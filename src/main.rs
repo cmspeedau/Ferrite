@@ -16,6 +16,8 @@ mod config;
 mod debug;
 mod dock;
 mod handlers;
+mod launcher;
+mod notifications;
 mod protocols;
 mod settings;
 mod state;

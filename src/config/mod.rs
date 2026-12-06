@@ -114,7 +114,7 @@ pub fn generate_config() -> PathBuf {
             modifiers: KeyModifiersDef(vec![KeyModifier::Super]).into(),
             key: keysyms::KEY_a.into(),
         },
-        Action::Launcher,
+        Action::QuickLauncher,
     );
 
     keybinding_map.insert(
@@ -123,6 +123,22 @@ pub fn generate_config() -> PathBuf {
             key: keysyms::KEY_s.into(),
         },
         Action::Settings,
+    );
+
+    keybinding_map.insert(
+        KeyPattern {
+            modifiers: KeyModifiersDef(vec![KeyModifier::Super]).into(),
+            key: keysyms::KEY_space.into(),
+        },
+        Action::Launcher,
+    );
+
+    keybinding_map.insert(
+        KeyPattern {
+            modifiers: KeyModifiersDef(vec![KeyModifier::Super]).into(),
+            key: keysyms::KEY_n.into(),
+        },
+        Action::NotificationCenter,
     );
 
     keybinding_map.insert(
@@ -315,10 +331,14 @@ pub enum Action {
     MoveWindow(u8),
     MoveAndSwitch(u8),
     ToggleWindowFloating,
-    /// Open the dock's application grid.
+    /// Open the dock's application grid (default Super+Space).
     Launcher,
     /// Toggle the settings panel.
     Settings,
+    /// Open the centered quick launcher (default Super+A).
+    QuickLauncher,
+    /// Toggle the notification centre.
+    NotificationCenter,
     VTSwitch(i32),
     Spawn(String),
 }

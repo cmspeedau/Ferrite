@@ -35,9 +35,13 @@ Join our [Discord](https://discord.gg/VM8DkxaHfa)!
 - [x] Working Popups
 - [x] Can be launched from TTY
 - [x] Dock / panel (see [docs/dock-mockup.html](docs/dock-mockup.html) for design reference, [docs/theme.md](docs/theme.md) for the Satisfactory colour theme)
+- [x] Dock application grid (Super+Space)
 - [x] Top bar (see [docs/top-bar-mockup.html](docs/top-bar-mockup.html) for design reference, [docs/theme.md](docs/theme.md) for the Satisfactory colour theme)
 - [x] Settings panel (Super+S, compositor-rendered)
 - [x] AppImages (user folder `~/.appimages`, in-place launch, managed from the settings panel)
+- [x] Quick launcher (Super+A, Spotlight-style search over installed applications)
+- [x] Notification centre (Super+N, compositor-rendered panel)
+- [ ] Notifications are not yet received from clients (no freedesktop Notifications server)
 - [ ] System tray (StatusNotifierItem) for third-party app indicators
 - [ ] FICSIT-style TUI login screen (Satisfactory-inspired greeter shown before session start; design mockup in chat — needs final copy pass, e.g. fix "MASSAGE-2(A-B)b" sector label, confirm font/box-drawing glyph coverage)
 
