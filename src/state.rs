@@ -27,6 +27,8 @@ use smithay::{
 use tracing::warn;
 
 use crate::dock::{DockRequest, DockUi};
+use crate::launcher::{QuickLauncherRequest, QuickLauncherUi};
+use crate::notifications::NotificationCenter;
 use crate::settings::SettingsPanelUi;
 use crate::topbar::{TopBarRequest, TopBarUi};
 use crate::utils::{
@@ -80,6 +82,10 @@ pub struct FerriteState<BackendData: Backend + 'static> {
     pub top_bar: TopBarUi,
     /// The settings panel.
     pub settings: SettingsPanelUi,
+    /// The centered quick launcher.
+    pub launcher: QuickLauncherUi,
+    /// The notification centre.
+    pub notifications: NotificationCenter,
 
     #[cfg(feature = "debug")]
     pub debug: FerriteDebug,
@@ -188,6 +194,8 @@ impl<BackendData: Backend + 'static> FerriteState<BackendData> {
             dock: DockUi::new(),
             top_bar: TopBarUi::new(),
             settings: SettingsPanelUi::new(),
+            launcher: QuickLauncherUi::new(),
+            notifications: NotificationCenter::new(),
             #[cfg(feature = "debug")]
             debug: FerriteDebug {
                 egui: smithay_egui::EguiState::new(Rectangle::from_loc_and_size(
@@ -271,6 +279,62 @@ impl<BackendData: Backend + 'static> FerriteState<BackendData> {
             self.workspaces.activate(id);
             self.set_input_focus_auto();
         }
+    }
+
+    /// Do what the quick launcher asked for during the last frame: raise the application's window
+    /// when it is open (on any workspace), start it when it is not.
+    pub fn apply_launcher_requests(&mut self) {
+        for QuickLauncherRequest::Activate(id) in self.launcher.take_requests() {
+            let Some(app) = self.launcher.entry(&id).cloned() else {
+                continue;
+            };
+            let open = self
+                .workspaces
+                .all_windows()
+                .find(|window| {
+                    app_id(window)
+                        .map(|found| app.matches_app_id(&found))
+                        .unwrap_or(false)
+                })
+                .map(|window| window.clone());
+            match open {
+                Some(window) => {
+                    if let Some(index) = self.workspaces.index_of(&window) {
+                        self.workspaces.activate(index);
+                    }
+                    self.set_input_focus(FocusTarget::Window(window));
+                }
+                None => {
+                    process::spawn(&app.exec);
+                }
+            }
+        }
+    }
+
+    // Only one overlay receives keyboard events, so opening one closes the others.
+
+    pub fn toggle_quick_launcher(&mut self) {
+        if !self.launcher.open {
+            self.settings.open = false;
+            self.notifications.open = false;
+        }
+        self.launcher.toggle();
+    }
+
+    pub fn toggle_notification_center(&mut self) {
+        if !self.notifications.open {
+            self.settings.open = false;
+            self.launcher.open = false;
+        }
+        self.notifications.open = !self.notifications.open;
+    }
+
+    pub fn toggle_settings(&mut self) {
+        if !self.settings.open {
+            self.launcher.open = false;
+            self.notifications.open = false;
+        }
+        self.settings.open = !self.settings.open;
     }
 }
 

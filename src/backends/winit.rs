@@ -227,6 +227,7 @@ pub fn winit_dispatch(
     // Do what the dock/top bar asked for on the previous frame, before the state is borrowed apart.
     state.apply_dock_requests();
     state.apply_top_bar_requests();
+    state.apply_launcher_requests();
 
     let winitdata = &mut state.backend_data;
 
@@ -368,6 +369,24 @@ pub fn winit_dispatch(
         }
         // Rendering the ui binds an off-screen texture and unbinds the surface afterwards, so the
         // window has to become the current draw surface again before the frame.
+        winitdata.backend.bind().unwrap();
+    }
+    if state.notifications.open {
+        if let Ok(element) = state.notifications.render(
+            winitdata.backend.renderer(),
+            Rectangle::from_loc_and_size((0, 0), size.to_logical(1)),
+        ) {
+            renderelements.push(element.into());
+        }
+        winitdata.backend.bind().unwrap();
+    }
+    if state.launcher.open {
+        if let Ok(element) = state.launcher.render(
+            winitdata.backend.renderer(),
+            Rectangle::from_loc_and_size((0, 0), size.to_logical(1)),
+        ) {
+            renderelements.push(element.into());
+        }
         winitdata.backend.bind().unwrap();
     }
     winitdata

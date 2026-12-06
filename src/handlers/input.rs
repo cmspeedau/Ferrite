@@ -56,6 +56,22 @@ impl FerriteState<UdevData> {
                             );
                             return FilterResult::Intercept(None);
                         }
+                        if state.launcher.wants_keyboard() {
+                            state.launcher.handle_keyboard(
+                                &handle,
+                                event.state() == KeyState::Pressed,
+                                *modifiers,
+                            );
+                            return FilterResult::Intercept(None);
+                        }
+                        if state.notifications.open {
+                            state.notifications.handle_keyboard(
+                                &handle,
+                                event.state() == KeyState::Pressed,
+                                *modifiers,
+                            );
+                            return FilterResult::Intercept(None);
+                        }
                         if state.settings.open {
                             state.settings.handle_keyboard(
                                 &handle,
@@ -144,6 +160,22 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                             );
                             return FilterResult::Intercept(None);
                         }
+                        if state.launcher.wants_keyboard() {
+                            state.launcher.handle_keyboard(
+                                &handle,
+                                event.state() == KeyState::Pressed,
+                                *modifiers,
+                            );
+                            return FilterResult::Intercept(None);
+                        }
+                        if state.notifications.open {
+                            state.notifications.handle_keyboard(
+                                &handle,
+                                event.state() == KeyState::Pressed,
+                                *modifiers,
+                            );
+                            return FilterResult::Intercept(None);
+                        }
                         if state.settings.open {
                             state.settings.handle_keyboard(
                                 &handle,
@@ -216,6 +248,14 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 // The top bar tracks the pointer for hover states on its controls.
                 self.top_bar
                     .handle_pointer_motion(self.pointer_location.to_i32_round());
+                if self.launcher.open {
+                    self.launcher
+                        .handle_pointer_motion(self.pointer_location.to_i32_round());
+                }
+                if self.notifications.open {
+                    self.notifications
+                        .handle_pointer_motion(self.pointer_location.to_i32_round());
+                }
                 if self.settings.open {
                     self.settings
                         .handle_pointer_motion(self.pointer_location.to_i32_round());
@@ -258,6 +298,14 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 // The top bar tracks the pointer for hover states on its controls.
                 self.top_bar
                     .handle_pointer_motion(self.pointer_location.to_i32_round());
+                if self.launcher.open {
+                    self.launcher
+                        .handle_pointer_motion(self.pointer_location.to_i32_round());
+                }
+                if self.notifications.open {
+                    self.notifications
+                        .handle_pointer_motion(self.pointer_location.to_i32_round());
+                }
                 if self.settings.open {
                     self.settings
                         .handle_pointer_motion(self.pointer_location.to_i32_round());
@@ -299,6 +347,22 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                     }
                     return;
                 }
+                // The quick launcher, when open, owns all pointer input.
+                if self.launcher.open {
+                    if let Some(button) = event.button() {
+                        self.launcher
+                            .handle_pointer_button(button, event.state() == ButtonState::Pressed);
+                    }
+                    return;
+                }
+                // The notification centre, when open, owns all pointer input.
+                if self.notifications.wants_pointer() {
+                    if let Some(button) = event.button() {
+                        self.notifications
+                            .handle_pointer_button(button, event.state() == ButtonState::Pressed);
+                    }
+                    return;
+                }
                 // The settings panel, when open, owns all pointer input.
                 if self.settings.open {
                     if let Some(button) = event.button() {
@@ -326,6 +390,32 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                 );
             }
             InputEvent::PointerAxis { event, .. } => {
+                if self.launcher.open {
+                    self.launcher.handle_pointer_axis(
+                        event
+                            .amount_v120(Axis::Horizontal)
+                            .or_else(|| event.amount(Axis::Horizontal).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                        event
+                            .amount_v120(Axis::Vertical)
+                            .or_else(|| event.amount(Axis::Vertical).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                    );
+                    return;
+                }
+                if self.notifications.wants_pointer() {
+                    self.notifications.handle_pointer_axis(
+                        event
+                            .amount_v120(Axis::Horizontal)
+                            .or_else(|| event.amount(Axis::Horizontal).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                        event
+                            .amount_v120(Axis::Vertical)
+                            .or_else(|| event.amount(Axis::Vertical).map(|x| x * 3.0))
+                            .unwrap_or(0.0),
+                    );
+                    return;
+                }
                 if self.settings.open {
                     self.settings.handle_pointer_axis(
                         event
@@ -489,9 +579,9 @@ impl<BackendData: Backend> FerriteState<BackendData> {
                     self.dock.toggle_grid();
                 }
             }
-            Action::Settings => {
-                self.settings.open = !self.settings.open;
-            }
+            Action::Settings => self.toggle_settings(),
+            Action::QuickLauncher => self.toggle_quick_launcher(),
+            Action::NotificationCenter => self.toggle_notification_center(),
             Action::ToggleWindowFloating => {
                 let window = self
                     .workspaces
